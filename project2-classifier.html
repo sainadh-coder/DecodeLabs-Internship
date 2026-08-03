@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Project 2 — Data Classification Engine | DecodeLabs</title>
+<style>
+  :root{
+    --bg:#0b1016;
+    --panel:#111820;
+    --grid:#1c2733;
+    --cyan:#4fd8d0;
+    --amber:#ff9d4d;
+    --text:#dce8ec;
+    --dim:#7891a0;
+    --line:#233241;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/40px 40px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/40px 40px,
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter',-apple-system,sans-serif;
+    min-height:100vh;
+    padding:0 0 80px;
+  }
+  header{
+    padding:48px 8vw 32px;
+    border-bottom:1px solid var(--line);
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    color:var(--cyan);
+    letter-spacing:0.18em;
+    font-size:12px;
+    text-transform:uppercase;
+    margin-bottom:14px;
+  }
+  h1{
+    font-size:clamp(32px,5vw,52px);
+    margin:0 0 10px;
+    font-weight:800;
+    letter-spacing:-0.02em;
+  }
+  .sub{color:var(--dim);font-size:15px;max-width:620px;line-height:1.6;}
+  main{
+    display:grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap:28px;
+    padding:40px 8vw 0;
+  }
+  @media (max-width:900px){ main{grid-template-columns:1fr;} }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:28px;
+  }
+  .panel h2{
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.1em;
+    color:var(--amber);
+    margin:0 0 22px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .panel h2::before{content:"▸";color:var(--cyan);}
+
+  .slider-row{margin-bottom:20px;}
+  .slider-row label{
+    display:flex; justify-content:space-between;
+    font-size:13px; color:var(--dim); margin-bottom:8px;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .slider-row label span.val{color:var(--cyan); font-weight:600;}
+  input[type=range]{
+    width:100%; -webkit-appearance:none; height:4px;
+    background:var(--line); border-radius:2px; outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+    background:var(--cyan); cursor:pointer; box-shadow:0 0 10px rgba(79,216,208,.6);
+  }
+
+  .k-row{display:flex; align-items:center; gap:14px; margin-top:26px; padding-top:22px; border-top:1px dashed var(--line);}
+  .k-row label{font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--dim); flex-shrink:0;}
+  .k-row input{flex:1;}
+  .k-row .val{color:var(--amber); font-weight:700; width:26px; text-align:right; font-family:'JetBrains Mono',monospace;}
+
+  button{
+    margin-top:26px; width:100%; padding:14px;
+    background:var(--cyan); color:#04121a; border:none; border-radius:8px;
+    font-weight:700; font-size:14px; cursor:pointer;
+    font-family:'JetBrains Mono',monospace; letter-spacing:0.04em;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  button:hover{transform:translateY(-1px); box-shadow:0 6px 18px rgba(79,216,208,.25);}
+
+  .result{
+    text-align:center; padding:26px 10px 8px;
+  }
+  .result .species{
+    font-size:34px; font-weight:800; margin:6px 0 4px;
+  }
+  .setosa{color:#6ee7b7;} .versicolor{color:#93c5fd;} .virginica{color:#fca5a5;}
+  .result .conf{color:var(--dim); font-family:'JetBrains Mono',monospace; font-size:12px;}
+
+  .neighbors{margin-top:20px;}
+  .neighbor-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 12px; border:1px solid var(--line); border-radius:6px;
+    margin-bottom:8px; font-family:'JetBrains Mono',monospace; font-size:12px;
+  }
+  .neighbor-row .tag{
+    padding:3px 8px; border-radius:4px; font-weight:700; font-size:11px;
+  }
+  .tag.setosa{background:rgba(110,231,183,.15); color:#6ee7b7;}
+  .tag.versicolor{background:rgba(147,197,253,.15); color:#93c5fd;}
+  .tag.virginica{background:rgba(252,165,165,.15); color:#fca5a5;}
+
+  .stats-strip{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:28px;
+  }
+  .stat{
+    border:1px solid var(--line); border-radius:8px; padding:16px; text-align:center;
+  }
+  .stat .n{font-size:22px; font-weight:800; color:var(--cyan);}
+  .stat .l{font-size:10px; color:var(--dim); text-transform:uppercase; letter-spacing:.08em; margin-top:4px; font-family:'JetBrains Mono',monospace;}
+
+  footer{
+    text-align:center; color:var(--dim); font-size:12px; margin-top:50px;
+    font-family:'JetBrains Mono',monospace;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">DecodeLabs // Project 2 // Data Classification Using AI</div>
+  <h1>Iris Classification Engine</h1>
+  <p class="sub">A K-Nearest Neighbors classifier trained on the 150-sample Iris benchmark. Adjust the four flower measurements below — the model finds the K closest labeled points and votes on a species in real time, entirely in-browser.</p>
+</header>
+
+<main>
+  <div class="panel">
+    <h2>Input — Flower Measurements</h2>
+
+    <div class="slider-row">
+      <label>Sepal Length (cm) <span class="val" id="v-sl">5.8</span></label>
+      <input type="range" id="sl" min="4.0" max="8.0" step="0.1" value="5.8">
+    </div>
+    <div class="slider-row">
+      <label>Sepal Width (cm) <span class="val" id="v-sw">3.0</span></label>
+      <input type="range" id="sw" min="2.0" max="4.5" step="0.1" value="3.0">
+    </div>
+    <div class="slider-row">
+      <label>Petal Length (cm) <span class="val" id="v-pl">4.0</span></label>
+      <input type="range" id="pl" min="1.0" max="7.0" step="0.1" value="4.0">
+    </div>
+    <div class="slider-row">
+      <label>Petal Width (cm) <span class="val" id="v-pw">1.3</span></label>
+      <input type="range" id="pw" min="0.1" max="2.6" step="0.1" value="1.3">
+    </div>
+
+    <div class="k-row">
+      <label>K (neighbors)</label>
+      <input type="range" id="k" min="1" max="15" step="2" value="5">
+      <div class="val" id="v-k">5</div>
+    </div>
+
+    <button onclick="classify()">Run Classification →</button>
+
+    <div class="stats-strip">
+      <div class="stat"><div class="n">150</div><div class="l">Samples</div></div>
+      <div class="stat"><div class="n">4</div><div class="l">Features</div></div>
+      <div class="stat"><div class="n">3</div><div class="l">Classes</div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Output — Prediction</h2>
+    <div class="result">
+      <div class="conf">PREDICTED SPECIES</div>
+      <div class="species" id="species">—</div>
+      <div class="conf" id="conf">Move a slider or click Run to classify</div>
+    </div>
+
+    <div class="neighbors" id="neighbors"></div>
+  </div>
+</main>
+
+<footer>DecodeLabs Industrial Training Kit · Batch 2026 · Algorithm: K-Nearest Neighbors (Euclidean Distance)</footer>
+
+<script>
+// Standard public-domain Iris dataset (150 samples, 4 features, 3 classes)
+const iris = [
+[5.1,3.5,1.4,0.2,"setosa"],[4.9,3.0,1.4,0.2,"setosa"],[4.7,3.2,1.3,0.2,"setosa"],[4.6,3.1,1.5,0.2,"setosa"],
+[5.0,3.6,1.4,0.2,"setosa"],[5.4,3.9,1.7,0.4,"setosa"],[4.6,3.4,1.4,0.3,"setosa"],[5.0,3.4,1.5,0.2,"setosa"],
+[4.4,2.9,1.4,0.2,"setosa"],[4.9,3.1,1.5,0.1,"setosa"],[5.4,3.7,1.5,0.2,"setosa"],[4.8,3.4,1.6,0.2,"setosa"],
+[4.8,3.0,1.4,0.1,"setosa"],[4.3,3.0,1.1,0.1,"setosa"],[5.8,4.0,1.2,0.2,"setosa"],[5.7,4.4,1.5,0.4,"setosa"],
+[5.4,3.9,1.3,0.4,"setosa"],[5.1,3.5,1.4,0.3,"setosa"],[5.7,3.8,1.7,0.3,"setosa"],[5.1,3.8,1.5,0.3,"setosa"],
+[5.4,3.4,1.7,0.2,"setosa"],[5.1,3.7,1.5,0.4,"setosa"],[4.6,3.6,1.0,0.2,"setosa"],[5.1,3.3,1.7,0.5,"setosa"],
+[4.8,3.4,1.9,0.2,"setosa"],[5.0,3.0,1.6,0.2,"setosa"],[5.0,3.4,1.6,0.4,"setosa"],[5.2,3.5,1.5,0.2,"setosa"],
+[5.2,3.4,1.4,0.2,"setosa"],[4.7,3.2,1.6,0.2,"setosa"],[4.8,3.1,1.6,0.2,"setosa"],[5.4,3.4,1.5,0.4,"setosa"],
+[5.2,4.1,1.5,0.1,"setosa"],[5.5,4.2,1.4,0.2,"setosa"],[4.9,3.1,1.5,0.2,"setosa"],[5.0,3.2,1.2,0.2,"setosa"],
+[5.5,3.5,1.3,0.2,"setosa"],[4.9,3.6,1.4,0.1,"setosa"],[4.4,3.0,1.3,0.2,"setosa"],[5.1,3.4,1.5,0.2,"setosa"],
+[5.0,3.5,1.3,0.3,"setosa"],[4.5,2.3,1.3,0.3,"setosa"],[4.4,3.2,1.3,0.2,"setosa"],[5.0,3.5,1.6,0.6,"setosa"],
+[5.1,3.8,1.9,0.4,"setosa"],[4.8,3.0,1.4,0.3,"setosa"],[5.1,3.8,1.6,0.2,"setosa"],[4.6,3.2,1.4,0.2,"setosa"],
+[5.3,3.7,1.5,0.2,"setosa"],[5.0,3.3,1.4,0.2,"setosa"],
+[7.0,3.2,4.7,1.4,"versicolor"],[6.4,3.2,4.5,1.5,"versicolor"],[6.9,3.1,4.9,1.5,"versicolor"],[5.5,2.3,4.0,1.3,"versicolor"],
+[6.5,2.8,4.6,1.5,"versicolor"],[5.7,2.8,4.5,1.3,"versicolor"],[6.3,3.3,4.7,1.6,"versicolor"],[4.9,2.4,3.3,1.0,"versicolor"],
+[6.6,2.9,4.6,1.3,"versicolor"],[5.2,2.7,3.9,1.4,"versicolor"],[5.0,2.0,3.5,1.0,"versicolor"],[5.9,3.0,4.2,1.5,"versicolor"],
+[6.0,2.2,4.0,1.0,"versicolor"],[6.1,2.9,4.7,1.4,"versicolor"],[5.6,2.9,3.6,1.3,"versicolor"],[6.7,3.1,4.4,1.4,"versicolor"],
+[5.6,3.0,4.5,1.5,"versicolor"],[5.8,2.7,4.1,1.0,"versicolor"],[6.2,2.2,4.5,1.5,"versicolor"],[5.6,2.5,3.9,1.1,"versicolor"],
+[5.9,3.2,4.8,1.8,"versicolor"],[6.1,2.8,4.0,1.3,"versicolor"],[6.3,2.5,4.9,1.5,"versicolor"],[6.1,2.8,4.7,1.2,"versicolor"],
+[6.4,2.9,4.3,1.3,"versicolor"],[6.6,3.0,4.4,1.4,"versicolor"],[6.8,2.8,4.8,1.4,"versicolor"],[6.7,3.0,5.0,1.7,"versicolor"],
+[6.0,2.9,4.5,1.5,"versicolor"],[5.7,2.6,3.5,1.0,"versicolor"],[5.5,2.4,3.8,1.1,"versicolor"],[5.5,2.4,3.7,1.0,"versicolor"],
+[5.8,2.7,3.9,1.2,"versicolor"],[6.0,2.7,5.1,1.6,"versicolor"],[5.4,3.0,4.5,1.5,"versicolor"],[6.0,3.4,4.5,1.6,"versicolor"],
+[6.7,3.1,4.7,1.5,"versicolor"],[6.3,2.3,4.4,1.3,"versicolor"],[5.6,3.0,4.1,1.3,"versicolor"],[5.5,2.5,4.0,1.3,"versicolor"],
+[5.5,2.6,4.4,1.2,"versicolor"],[6.1,3.0,4.6,1.4,"versicolor"],[5.8,2.6,4.0,1.2,"versicolor"],[5.0,2.3,3.3,1.0,"versicolor"],
+[5.6,2.7,4.2,1.3,"versicolor"],[5.7,3.0,4.2,1.2,"versicolor"],[5.7,2.9,4.2,1.3,"versicolor"],[6.2,2.9,4.3,1.3,"versicolor"],
+[5.1,2.5,3.0,1.1,"versicolor"],[5.7,2.8,4.1,1.3,"versicolor"],
+[6.3,3.3,6.0,2.5,"virginica"],[5.8,2.7,5.1,1.9,"virginica"],[7.1,3.0,5.9,2.1,"virginica"],[6.3,2.9,5.6,1.8,"virginica"],
+[6.5,3.0,5.8,2.2,"virginica"],[7.6,3.0,6.6,2.1,"virginica"],[4.9,2.5,4.5,1.7,"virginica"],[7.3,2.9,6.3,1.8,"virginica"],
+[6.7,2.5,5.8,1.8,"virginica"],[7.2,3.6,6.1,2.5,"virginica"],[6.5,3.2,5.1,2.0,"virginica"],[6.4,2.7,5.3,1.9,"virginica"],
+[6.8,3.0,5.5,2.1,"virginica"],[5.7,2.5,5.0,2.0,"virginica"],[5.8,2.8,5.1,2.4,"virginica"],[6.4,3.2,5.3,2.3,"virginica"],
+[6.5,3.0,5.5,1.8,"virginica"],[7.7,3.8,6.7,2.2,"virginica"],[7.7,2.6,6.9,2.3,"virginica"],[6.0,2.2,5.0,1.5,"virginica"],
+[6.9,3.2,5.7,2.3,"virginica"],[5.6,2.8,4.9,2.0,"virginica"],[7.7,2.8,6.7,2.0,"virginica"],[6.3,2.7,4.9,1.8,"virginica"],
+[6.7,3.3,5.7,2.1,"virginica"],[7.2,3.2,6.0,1.8,"virginica"],[6.2,2.8,4.8,1.8,"virginica"],[6.1,3.0,4.9,1.8,"virginica"],
+[6.4,2.8,5.6,2.1,"virginica"],[7.2,3.0,5.8,1.6,"virginica"],[7.4,2.8,6.1,1.9,"virginica"],[7.9,3.8,6.4,2.0,"virginica"],
+[6.4,2.8,5.6,2.2,"virginica"],[6.3,2.8,5.1,1.5,"virginica"],[6.1,2.6,5.6,1.4,"virginica"],[7.7,3.0,6.1,2.3,"virginica"],
+[6.3,3.4,5.6,2.4,"virginica"],[6.4,3.1,5.5,1.8,"virginica"],[6.0,3.0,4.8,1.8,"virginica"],[6.9,3.1,5.4,2.1,"virginica"],
+[6.7,3.1,5.6,2.4,"virginica"],[6.9,3.1,5.1,2.3,"virginica"],[5.8,2.7,5.1,1.9,"virginica"],[6.8,3.2,5.9,2.3,"virginica"],
+[6.7,3.3,5.7,2.5,"virginica"],[6.7,3.0,5.2,2.3,"virginica"],[6.3,2.5,5.0,1.9,"virginica"],[6.5,3.0,5.2,2.0,"virginica"],
+[6.2,3.4,5.4,2.3,"virginica"],[5.9,3.0,5.1,1.8,"virginica"]
+];
+
+function euclidean(a,b){
+  return Math.sqrt(a.reduce((s,v,i)=>s+(v-b[i])**2,0));
+}
+
+function classify(){
+  const point = [
+    parseFloat(document.getElementById('sl').value),
+    parseFloat(document.getElementById('sw').value),
+    parseFloat(document.getElementById('pl').value),
+    parseFloat(document.getElementById('pw').value)
+  ];
+  const k = parseInt(document.getElementById('k').value);
+
+  const distances = iris.map(row=>({
+    dist: euclidean(point,[row[0],row[1],row[2],row[3]]),
+    species: row[4]
+  })).sort((a,b)=>a.dist-b.dist);
+
+  const nearest = distances.slice(0,k);
+  const votes = {};
+  nearest.forEach(n=>votes[n.species]=(votes[n.species]||0)+1);
+
+  const winner = Object.entries(votes).sort((a,b)=>b[1]-a[1])[0];
+  const confidence = ((winner[1]/k)*100).toFixed(0);
+
+  const el = document.getElementById('species');
+  el.textContent = winner[0].toUpperCase();
+  el.className = 'species ' + winner[0];
+  document.getElementById('conf').textContent = `${winner[1]} of ${k} nearest neighbors agree (${confidence}% confidence)`;
+
+  const nbHtml = nearest.map(n=>`
+    <div class="neighbor-row">
+      <span>Distance: ${n.dist.toFixed(3)}</span>
+      <span class="tag ${n.species}">${n.species}</span>
+    </div>
+  `).join('');
+  document.getElementById('neighbors').innerHTML = `<div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim);margin-bottom:10px;">NEAREST NEIGHBORS (K=${k})</div>` + nbHtml;
+}
+
+// live slider labels
+['sl','sw','pl','pw','k'].forEach(id=>{
+  const input = document.getElementById(id);
+  const label = document.getElementById('v-'+id);
+  input.addEventListener('input', ()=>{ label.textContent = input.value; });
+});
+
+// initial run
+classify();
+</script>
+</body>
+</html>

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Project 3 — Recommendation Engine | DecodeLabs</title>
+<style>
+  :root{
+    --bg:#0b1016;
+    --panel:#111820;
+    --grid:#1c2733;
+    --cyan:#4fd8d0;
+    --amber:#ff9d4d;
+    --text:#dce8ec;
+    --dim:#7891a0;
+    --line:#233241;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/40px 40px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/40px 40px,
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter',-apple-system,sans-serif;
+    min-height:100vh;
+    padding:0 0 80px;
+  }
+  header{padding:48px 8vw 32px; border-bottom:1px solid var(--line);}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace; color:var(--cyan);
+    letter-spacing:0.18em; font-size:12px; text-transform:uppercase; margin-bottom:14px;
+  }
+  h1{font-size:clamp(32px,5vw,52px); margin:0 0 10px; font-weight:800; letter-spacing:-0.02em;}
+  .sub{color:var(--dim); font-size:15px; max-width:640px; line-height:1.6;}
+
+  main{
+    display:grid; grid-template-columns:1fr 1.15fr; gap:28px;
+    padding:40px 8vw 0;
+  }
+  @media (max-width:900px){ main{grid-template-columns:1fr;} }
+
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:28px;}
+  .panel h2{
+    font-family:'JetBrains Mono',monospace; font-size:13px; text-transform:uppercase;
+    letter-spacing:0.1em; color:var(--amber); margin:0 0 20px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .panel h2::before{content:"▸"; color:var(--cyan);}
+
+  .chip-grid{display:flex; flex-wrap:wrap; gap:9px; margin-bottom:22px;}
+  .chip{
+    padding:8px 14px; border:1px solid var(--line); border-radius:20px;
+    font-size:13px; cursor:pointer; user-select:none; color:var(--dim);
+    transition:all .15s ease; font-family:'JetBrains Mono',monospace;
+  }
+  .chip:hover{border-color:var(--cyan); color:var(--text);}
+  .chip.active{background:var(--cyan); color:#04121a; border-color:var(--cyan); font-weight:700;}
+
+  .custom-row{display:flex; gap:10px; margin-top:4px;}
+  .custom-row input{
+    flex:1; background:#0d141c; border:1px solid var(--line); border-radius:6px;
+    padding:10px 12px; color:var(--text); font-size:13px; font-family:'JetBrains Mono',monospace;
+  }
+  .custom-row button{
+    padding:10px 16px; background:transparent; border:1px solid var(--cyan);
+    color:var(--cyan); border-radius:6px; cursor:pointer; font-family:'JetBrains Mono',monospace;
+  }
+
+  .selected-count{
+    font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--dim); margin:16px 0 10px;
+  }
+  .selected-count b{color:var(--cyan);}
+
+  button.run{
+    margin-top:14px; width:100%; padding:14px; background:var(--cyan); color:#04121a;
+    border:none; border-radius:8px; font-weight:700; font-size:14px; cursor:pointer;
+    font-family:'JetBrains Mono',monospace; letter-spacing:0.04em;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  button.run:hover{transform:translateY(-1px); box-shadow:0 6px 18px rgba(79,216,208,.25);}
+  button.run:disabled{opacity:.4; cursor:not-allowed;}
+
+  .role-row{
+    border:1px solid var(--line); border-radius:8px; padding:16px 18px; margin-bottom:12px;
+    position:relative; overflow:hidden;
+  }
+  .role-row .rank{
+    font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--amber); margin-bottom:6px;
+  }
+  .role-row .name{font-size:18px; font-weight:700; margin-bottom:10px;}
+  .bar-track{height:6px; background:var(--line); border-radius:3px; overflow:hidden;}
+  .bar-fill{height:100%; background:linear-gradient(90deg,var(--cyan),var(--amber)); border-radius:3px; transition:width .5s ease;}
+  .score-label{
+    font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--dim); margin-top:6px; text-align:right;
+  }
+  .placeholder{color:var(--dim); font-size:13px; text-align:center; padding:60px 10px; font-family:'JetBrains Mono',monospace;}
+
+  footer{text-align:center; color:var(--dim); font-size:12px; margin-top:50px; font-family:'JetBrains Mono',monospace;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">DecodeLabs // Project 3 // AI Recommendation Logic</div>
+  <h1>Tech Stack Recommender</h1>
+  <p class="sub">A content-based recommendation engine. Select at least 3 skills — the system builds a TF-IDF vector of your profile and ranks career paths by Cosine Similarity, computed live in-browser.</p>
+</header>
+
+<main>
+  <div class="panel">
+    <h2>Input — Your Skills</h2>
+    <div class="chip-grid" id="chipGrid"></div>
+
+    <div class="custom-row">
+      <input type="text" id="customSkill" placeholder="Add a custom skill...">
+      <button onclick="addCustomSkill()">Add</button>
+    </div>
+
+    <div class="selected-count">Selected: <b id="selCount">0</b> / minimum 3 required</div>
+
+    <button class="run" id="runBtn" onclick="runRecommendation()" disabled>Run Matchmaker →</button>
+  </div>
+
+  <div class="panel">
+    <h2>Output — Ranked Career Matches</h2>
+    <div id="results"><div class="placeholder">Select your skills and run the matchmaker to see results</div></div>
+  </div>
+</main>
+
+<footer>DecodeLabs Industrial Training Kit · Batch 2026 · Algorithm: TF-IDF + Cosine Similarity (Content-Based Filtering)</footer>
+
+<script>
+// ---------- Item dataset: job roles mapped to skill tags ----------
+const jobRoles = {
+  "Data Scientist": ["python","sql","machine learning","statistics","pandas","data analysis","numpy"],
+  "DevOps Engineer": ["aws","docker","kubernetes","ci cd","jenkins","linux","automation","cloud"],
+  "Backend Developer": ["java","python","sql","apis","rest","databases","spring boot"],
+  "Frontend Developer": ["html","css","javascript","react","ui ux","design","responsive"],
+  "Cloud Architect": ["aws","azure","cloud","networking","security","architecture"],
+  "Machine Learning Engineer": ["python","machine learning","tensorflow","pytorch","deep learning","neural networks"],
+  "Cybersecurity Analyst": ["security","networking","encryption","firewalls","penetration testing","linux"],
+  "Full Stack Developer": ["javascript","react","node","python","sql","apis","html","css"],
+  "Database Administrator": ["sql","database","mysql","postgresql","optimization","backup"],
+  "Mobile App Developer": ["java","kotlin","swift","android","ios","mobile","ui ux"]
+};
+
+const availableSkills = [...new Set(Object.values(jobRoles).flat())].sort();
+let selected = new Set();
+
+// ---------- Render skill chips ----------
+function renderChips(){
+  const grid = document.getElementById('chipGrid');
+  grid.innerHTML = availableSkills.map(skill=>`
+    <div class="chip ${selected.has(skill)?'active':''}" onclick="toggleSkill('${skill}')">${skill}</div>
+  `).join('');
+  document.getElementById('selCount').textContent = selected.size;
+  document.getElementById('runBtn').disabled = selected.size < 3;
+}
+
+function toggleSkill(skill){
+  selected.has(skill) ? selected.delete(skill) : selected.add(skill);
+  renderChips();
+}
+
+function addCustomSkill(){
+  const input = document.getElementById('customSkill');
+  const val = input.value.trim().toLowerCase();
+  if(val && !availableSkills.includes(val)){
+    availableSkills.push(val);
+    availableSkills.sort();
+  }
+  if(val){ selected.add(val); input.value=''; renderChips(); }
+}
+
+// ---------- TF-IDF + Cosine Similarity (built from scratch, no library) ----------
+function buildVocabulary(docs){
+  const vocab = new Set();
+  docs.forEach(doc=>doc.forEach(term=>vocab.add(term)));
+  return [...vocab];
+}
+
+function termFrequency(doc, vocab){
+  return vocab.map(term => doc.filter(t=>t===term).length / (doc.length || 1));
+}
+
+function inverseDocFrequency(vocab, allDocs){
+  const N = allDocs.length;
+  return vocab.map(term=>{
+    const df = allDocs.filter(doc=>doc.includes(term)).length;
+    return Math.log((N+1)/(df+1)) + 1; // smoothed IDF
+  });
+}
+
+function tfidfVector(doc, vocab, idf){
+  const tf = termFrequency(doc, vocab);
+  return tf.map((v,i)=>v*idf[i]);
+}
+
+function cosineSimilarity(a,b){
+  const dot = a.reduce((s,v,i)=>s+v*b[i],0);
+  const magA = Math.sqrt(a.reduce((s,v)=>s+v*v,0));
+  const magB = Math.sqrt(b.reduce((s,v)=>s+v*v,0));
+  if(magA===0||magB===0) return 0;
+  return dot/(magA*magB);
+}
+
+function runRecommendation(){
+  const roleNames = Object.keys(jobRoles);
+  const roleDocs = roleNames.map(name=>jobRoles[name]);
+  const userDoc = [...selected];
+
+  const allDocs = [...roleDocs, userDoc];
+  const vocab = buildVocabulary(allDocs);
+  const idf = inverseDocFrequency(vocab, allDocs);
+
+  const roleVectors = roleDocs.map(doc=>tfidfVector(doc, vocab, idf));
+  const userVector = tfidfVector(userDoc, vocab, idf);
+
+  const scored = roleNames.map((name,i)=>({
+    name,
+    score: cosineSimilarity(userVector, roleVectors[i])
+  })).sort((a,b)=>b.score-a.score);
+
+  const top3 = scored.slice(0,3);
+  const maxScore = top3[0].score || 1;
+
+  document.getElementById('results').innerHTML = top3.map((r,i)=>`
+    <div class="role-row">
+      <div class="rank">MATCH #${i+1}</div>
+      <div class="name">${r.name}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(r.score/maxScore*100).toFixed(0)}%"></div></div>
+      <div class="score-label">similarity score: ${r.score.toFixed(3)}</div>
+    </div>
+  `).join('');
+}
+
+renderChips();
+</script>
+</body>
+</html>
